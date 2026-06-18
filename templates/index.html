@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Explore, filter, and share the latest Google Cloud BigQuery release updates and announcements in real-time. Select specific release items to share on Twitter/X instantly.">
+  <title>BigQuery Releases Hub — Track and Share BigQuery Updates</title>
+  
+  <!-- CSS Stylesheet -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="header-container">
+      <a href="/" class="brand">
+        <div class="brand-icon">
+          <!-- BigQuery Custom Gradient SVG Icon -->
+          <svg viewBox="0 0 24 24">
+            <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span id="feed-title">BigQuery Release Notes</span>
+          <h1>Releases Hub</h1>
+        </div>
+      </a>
+      
+      <div class="header-actions">
+        <span id="last-updated-text" class="feed-status-info">Loading feed...</span>
+        <button id="refresh-btn" class="btn btn-secondary btn-icon-only" title="Refresh Release Notes">
+          <svg id="refresh-icon" width="20" height="20" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main>
+    <!-- Filter & Search Panel -->
+    <section class="dashboard-controls" aria-label="Search and Filter Release Notes">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24">
+          <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+        </svg>
+        <input type="text" id="search-input" placeholder="Search updates (e.g. Gemini, ObjectRef, continuous query)..." aria-label="Search Release Notes">
+      </div>
+      
+      <div class="filter-tags" id="filter-tags" role="group" aria-label="Filter updates by category">
+        <!-- Rendered dynamically by JavaScript -->
+      </div>
+    </section>
+
+    <!-- Release Notes Feed Render Container -->
+    <section class="notes-container" id="notes-container" aria-live="polite">
+      <div class="loading-container">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">Fetching latest Google BigQuery releases...</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal overlay for compose / preview tweet -->
+  <div class="modal-overlay" id="tweet-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="modal-title">Draft Update Tweet</h2>
+        <button class="modal-close" id="modal-close" aria-label="Close modal">
+          <svg viewBox="0 0 24 24">
+            <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+          </svg>
+        </button>
+      </div>
+      
+      <div class="modal-body">
+        <!-- Text Editor -->
+        <div class="tweet-composer-container">
+          <label for="tweet-textarea" style="font-size: 0.85rem; font-weight: 600; color: var(--text-secondary);">Compose Content</label>
+          <textarea id="tweet-textarea" class="tweet-textarea" placeholder="What would you like to post about this release?"></textarea>
+          <div class="tweet-stats">
+            <span>Calculated Characters (Twitter t.co link compression active)</span>
+            <span class="char-counter" id="char-counter">280</span>
+          </div>
+        </div>
+        
+        <!-- Live Simulated Post Preview -->
+        <div class="tweet-composer-container">
+          <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-secondary);">Social Feed Preview</span>
+          <div class="tweet-preview-card">
+            <div class="tweet-avatar">BQ</div>
+            <div class="tweet-preview-content">
+              <div class="tweet-preview-header">
+                <span class="tweet-preview-name">Google BigQuery</span>
+                <span class="tweet-preview-handle">@BigQueryUpdate</span>
+                <span class="tweet-preview-dot">·</span>
+                <span class="tweet-preview-time" id="preview-type">Update</span>
+              </div>
+              <div class="tweet-preview-text" id="tweet-preview-text">
+                <!-- Preview synced real-time -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="cancel-tweet-btn">Discard</button>
+        <button class="btn btn-primary" id="post-tweet-btn">
+          <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24" style="margin-right: 2px;">
+            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+          </svg>
+          Compose & Share
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Alert Notifications -->
+  <div class="toast" id="toast" role="alert">
+    <!-- Success/Error indicator -->
+    <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24" style="flex-shrink: 0;">
+      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+    </svg>
+    <span id="toast-message">Success!</span>
+  </div>
+
+  <!-- JavaScript script -->
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
