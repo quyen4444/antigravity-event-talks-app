@@ -72,6 +72,15 @@ function setupEventListeners() {
     }, 200);
   });
 
+  // Clear search on Escape key press
+  elements.searchInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      elements.searchInput.value = '';
+      state.searchQuery = '';
+      filterAndRender();
+    }
+  });
+
   // Modal actions
   elements.modalClose.addEventListener('click', closeModal);
   elements.cancelTweetBtn.addEventListener('click', closeModal);
@@ -271,6 +280,11 @@ function renderEmptyState(title, description) {
       <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10H7v-2h10v2zm0-4H7V7h10v2zm0 8H7v-2h10v2z"/></svg>
       <h3>${title}</h3>
       <p>${description}</p>
+      ${(state.selectedTag !== 'All' || state.searchQuery) ? `
+        <button class="btn btn-primary" onclick="resetFilters()" style="margin-top: 1.25rem; padding: 0.5rem 1rem; font-size: 0.8rem;">
+          Clear Filters & Search
+        </button>
+      ` : ''}
     </div>
   `;
 }
@@ -545,3 +559,22 @@ function toggleTheme() {
     showToast('Switched to Light Mode', 'success');
   }
 }
+
+// Reset all active filters and search queries
+window.resetFilters = function() {
+  state.selectedTag = 'All';
+  state.searchQuery = '';
+  elements.searchInput.value = '';
+  
+  // Highlight the 'All' tag and deactivate other tags
+  document.querySelectorAll('.filter-tag').forEach(b => {
+    if (b.innerText === 'All') {
+      b.classList.add('active');
+    } else {
+      b.classList.remove('active');
+    }
+  });
+  
+  filterAndRender();
+  showToast('Filters cleared', 'success');
+};
