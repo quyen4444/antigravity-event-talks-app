@@ -17,6 +17,7 @@ const elements = {
   refreshIcon: document.getElementById('refresh-icon'),
   lastUpdatedText: document.getElementById('last-updated-text'),
   feedTitle: document.getElementById('feed-title'),
+  exportCsvBtn: document.getElementById('export-csv-btn'),
   
   // Modal Elements
   modalOverlay: document.getElementById('tweet-modal'),
@@ -47,6 +48,11 @@ function setupEventListeners() {
   // Refresh Feed
   elements.refreshBtn.addEventListener('click', () => {
     fetchReleaseNotes(true);
+  });
+
+  // Export CSV
+  elements.exportCsvBtn.addEventListener('click', () => {
+    exportToCSV();
   });
 
   // Search Input (Debounced keyup)
@@ -223,10 +229,16 @@ function renderNotes() {
             ${entry.date}
           </span>
         </div>
-        <button class="btn btn-secondary btn-primary" onclick="openTweetComposer('${entry.id}')" style="padding: 0.4rem 0.8rem; font-size: 0.75rem;">
-          <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
-          Compose Tweet
-        </button>
+        <div class="card-meta-actions" style="display: flex; gap: 0.5rem;">
+          <button class="btn btn-secondary" onclick="copyToClipboard('${entry.id}')" style="padding: 0.4rem 0.8rem; font-size: 0.75rem;" title="Copy to Clipboard">
+            <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24" style="margin-right: 2px; vertical-align: middle;"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+            Copy
+          </button>
+          <button class="btn btn-secondary btn-primary" onclick="openTweetComposer('${entry.id}')" style="padding: 0.4rem 0.8rem; font-size: 0.75rem;">
+            <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+            Compose Tweet
+          </button>
+        </div>
       </div>
       <div class="card-body">
         ${displayBody}
@@ -422,4 +434,69 @@ function showToast(message, type = 'success') {
   setTimeout(() => {
     elements.toast.classList.remove('active');
   }, 3500);
+}
+
+// Copy plain text content of release to clipboard
+window.copyToClipboard = function(entryId) {
+  const note = state.allEntries.find(e => e.id === entryId);
+  if (!note) return;
+  
+  // Build a nice formatted text representation
+  const textToCopy = `Google BigQuery [${note.type}] (${note.date}):\n${note.text}\n\nSource: ${note.link}`;
+  
+  navigator.clipboard.writeText(textToCopy)
+    .then(() => {
+      showToast('Copied to clipboard!', 'success');
+    })
+    .catch(err => {
+      console.error('Copy failed:', err);
+      showToast('Failed to copy to clipboard', 'error');
+    });
+};
+
+// Export currently filtered entries to CSV
+function exportToCSV() {
+  if (state.filteredEntries.length === 0) {
+    showToast('No entries to export.', 'error');
+    return;
+  }
+  
+  const headers = ['ID', 'Date', 'Type', 'Content', 'Link'];
+  const escapeCSV = (val) => {
+    if (val === null || val === undefined) return '""';
+    let str = String(val);
+    str = str.replace(/"/g, '""');
+    return `"${str}"`;
+  };
+  
+  const csvRows = [];
+  csvRows.push(headers.join(','));
+  
+  state.filteredEntries.forEach(entry => {
+    const row = [
+      escapeCSV(entry.id),
+      escapeCSV(entry.date),
+      escapeCSV(entry.type),
+      escapeCSV(entry.text),
+      escapeCSV(entry.link)
+    ];
+    csvRows.push(row.join(','));
+  });
+  
+  const csvContent = csvRows.join('\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.setAttribute('href', url);
+  
+  const timestamp = new Date().toISOString().split('T')[0];
+  const category = state.selectedTag ? state.selectedTag.toLowerCase() : 'all';
+  link.setAttribute('download', `bigquery_releases_${category}_${timestamp}.csv`);
+  link.style.visibility = 'hidden';
+  
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  
+  showToast(`Exported ${state.filteredEntries.length} items to CSV`, 'success');
 }
