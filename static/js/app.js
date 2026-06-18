@@ -18,6 +18,9 @@ const elements = {
   lastUpdatedText: document.getElementById('last-updated-text'),
   feedTitle: document.getElementById('feed-title'),
   exportCsvBtn: document.getElementById('export-csv-btn'),
+  themeToggleBtn: document.getElementById('theme-toggle-btn'),
+  themeIconSun: document.getElementById('theme-icon-sun'),
+  themeIconMoon: document.getElementById('theme-icon-moon'),
   
   // Modal Elements
   modalOverlay: document.getElementById('tweet-modal'),
@@ -40,6 +43,7 @@ const KNOWN_TYPES = ['Feature', 'Announcement', 'Issue', 'Fixed', 'Changed', 'De
 // Initialize App
 document.addEventListener('DOMContentLoaded', () => {
   setupEventListeners();
+  initTheme();
   fetchReleaseNotes(false);
 });
 
@@ -54,6 +58,9 @@ function setupEventListeners() {
   elements.exportCsvBtn.addEventListener('click', () => {
     exportToCSV();
   });
+
+  // Theme Toggle
+  elements.themeToggleBtn.addEventListener('click', toggleTheme);
 
   // Search Input (Debounced keyup)
   let searchTimeout;
@@ -499,4 +506,42 @@ function exportToCSV() {
   document.body.removeChild(link);
   
   showToast(`Exported ${state.filteredEntries.length} items to CSV`, 'success');
+}
+
+// Initialize theme state from local storage or preference settings
+function initTheme() {
+  const savedTheme = localStorage.getItem('theme');
+  const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  
+  // Choose light if explicitly set to light, or no setting and prefers light (dark is default)
+  const isLight = savedTheme === 'light' || (!savedTheme && !systemPrefersDark);
+  
+  if (isLight) {
+    document.documentElement.setAttribute('data-theme', 'light');
+    elements.themeIconSun.style.display = 'none';
+    elements.themeIconMoon.style.display = 'block';
+  } else {
+    document.documentElement.removeAttribute('data-theme');
+    elements.themeIconSun.style.display = 'block';
+    elements.themeIconMoon.style.display = 'none';
+  }
+}
+
+// Toggle page color theme between dark and light modes
+function toggleTheme() {
+  const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+  
+  if (isLight) {
+    document.documentElement.removeAttribute('data-theme');
+    localStorage.setItem('theme', 'dark');
+    elements.themeIconSun.style.display = 'block';
+    elements.themeIconMoon.style.display = 'none';
+    showToast('Switched to Dark Mode', 'success');
+  } else {
+    document.documentElement.setAttribute('data-theme', 'light');
+    localStorage.setItem('theme', 'light');
+    elements.themeIconSun.style.display = 'none';
+    elements.themeIconMoon.style.display = 'block';
+    showToast('Switched to Light Mode', 'success');
+  }
 }
